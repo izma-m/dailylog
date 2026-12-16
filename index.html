@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DayLog</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#FFC94A">
+<style>
+:root{--bg:#FFF8EC;--card:#fff;--ink:#3b2f2f;--mute:#9a8c84;--sun:#FFC94A;--peach:#FFD8C2;--lav:#E3DCFB;--sage:#D6EADB;--sky:#D3E8F5;--rose:#FBD5DC}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Nunito","Poppins",system-ui,sans-serif;padding-bottom:84px}
+main{max-width:720px;margin:auto;padding:20px 16px}
+h1{font-size:26px;margin:4px 0 14px}h2{font-size:17px;margin:22px 0 10px}
+.strip{display:flex;gap:8px;justify-content:space-between}
+.d{flex:1;text-align:center;font-size:12px;color:var(--mute)}
+.d b{display:block;margin-top:4px;width:100%;aspect-ratio:1;max-width:44px;margin-inline:auto;border-radius:50%;background:#fff;color:var(--ink);font-size:15px;display:grid;place-items:center}
+.d.on b{background:var(--sun)}.d.has b{box-shadow:inset 0 -3px 0 var(--sun)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px}
+.tile{border:0;border-radius:22px;padding:14px 10px;text-align:center;font:inherit;color:var(--ink);cursor:pointer;background:var(--peach);min-height:96px}
+.tile:active{transform:scale(.96)}.tile .e{font-size:28px;display:block}.tile small{display:block;color:#6b5d57}
+.big{width:100%;border:0;border-radius:26px;background:var(--sun);padding:18px;font:700 19px inherit;color:var(--ink);margin:6px 0 4px;box-shadow:0 6px 0 #e8ad22}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #e8ad22}
+.card{background:var(--card);border-radius:22px;padding:14px;margin-bottom:10px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:8px 0 calc(8px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;box-shadow:0 -4px 20px #0001}
+nav button{border:0;background:none;font:inherit;font-size:12px;color:var(--mute);padding:4px 14px}
+nav button.on{color:var(--ink);font-weight:700}nav span{display:block;font-size:22px}
+.sheet{position:fixed;inset:0;background:#0006;display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.show{display:flex}
+.sheet>div{background:var(--bg);width:100%;max-width:720px;border-radius:28px 28px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;padding:13px;border:2px solid transparent;border-radius:16px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sun)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:0;border-radius:999px;padding:10px 16px;background:#fff;font:inherit;color:var(--ink)}.chip.on{background:var(--sun);font-weight:700}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.ghost{border:0;background:none;color:var(--mute);font:inherit;padding:12px;width:100%}
+.bar{display:flex;align-items:flex-end;gap:6px;height:70px}.bar i{flex:1;background:var(--sun);border-radius:8px 8px 3px 3px;min-height:3px}
+.lbl{display:flex;gap:6px;font-size:11px;color:var(--mute)}.lbl span{flex:1;text-align:center}
+#toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-90px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;transition:.3s;z-index:20}
+#toast.show{transform:translate(-50%,0)}
+.ev{display:flex;gap:12px;align-items:center}.ev b{min-width:62px;color:var(--mute);font-weight:600;font-size:13px}
+.sync{font-size:12px;color:var(--mute);text-align:center;margin-top:16px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(min-width:800px){main{max-width:880px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}}
+.ic{width:48px;height:48px;object-fit:contain;vertical-align:middle}</style></head><body>
+<div id="toast"></div>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div class="sheet" id="sheet"><div id="sbody"></div></div>
+<script>
+const $=s=>document.querySelector(s);
+const F=[
+{id:'day',e:'📝',n:'My day',c:'--sun',k:'day'},
+{id:'water',e:'💧',n:'Water',c:'--sky',k:'tap',u:'glass'},
+{id:'walk',e:'👟',n:'5-min walk',c:'--sage',k:'tap',u:'walk'},
+{id:'sleep',e:'🌙',n:'Sleep',c:'--lav',k:'sleep'},
+{id:'period',e:'🌸',n:'Period',c:'--rose',k:'pick',o:['none','spotting','light','medium','heavy']},
+{id:'toilet',e:'🚽',n:'Toilet',c:'--sky',k:'pick',o:['pee','poop']},
+{id:'passive',e:'🌱',n:'Passive income',c:'--sage',k:'num',u:'amount'},
+{id:'active',e:'💼',n:'Active income',c:'--peach',k:'num',u:'amount'},
+{id:'social',e:'📱',n:'Social media',c:'--lav',k:'num',u:'minutes / posts'},
+{id:'startup',e:'🚀',n:'Startups',c:'--peach',k:'hr'},
+{id:'uni',e:'📚',n:'Uni & projects',c:'--rose',k:'num',u:'hours worked'},
+{id:'prayer',e:'🕌',n:'Prayers',c:'--sage',k:'pick',o:['Fajr','Zohr','Asr','Maghrib','Isha']},
+{id:'para',e:'📖',n:'Para recitation',c:'--lav',k:'tap',u:'para'}];
+const MOODS=['😊 happy','😌 peaceful','😐 normal','😴 tired','😟 anxious','😢 sad','😡 angry','🤯 stressed'];
+let S=JSON.parse(localStorage.dl||'{}');S.elogs=S.elogs||{};S.q=S.q||[];S.rows=S.rows||[];S.ev=S.ev||[];
+const save=()=>localStorage.dl=JSON.stringify(S);
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const today=()=>iso(new Date());
+let tab='home',sel=null;
+function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),1800)}
+const PRAISE=['Logged ⭐','Nice, that counts ✨','Done. Proud of you 🌼','Got it 🌞','Tiny win 🎉'];
+function logs(f,l){return(S.elogs[f]||[]).length?S.elogs[f]:['main']}
+function add(f,l,v,n){const r={ts:Date.now(),date:today(),f:F.find(x=>x.id==f).n,l,v,n:n||''};r.id=f;S.rows.push(r);S.q.push({action:'log',...r});save();flush();toast(PRAISE[Math.random()*5|0]);render()}
+async function flush(){if(!S.url||!S.q.length)return;const q=S.q;S.q=[];save();
+for(const p of q){try{await fetch(S.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({key:S.key,...p})})}catch(e){S.q.push(p)}}save();render()}
+async function pull(){if(!S.url)return;try{
+const a=await(await fetch(S.url+'?action=logs&key='+encodeURIComponent(S.key))).json();if(a.ok){const idm={};F.forEach(x=>idm[x.n]=x.id);idm['Plan']='plan';idm['Goals']='goal';idm['Plan done']='pdone';S.rows=a.rows.map(r=>({...r,id:idm[r.f]}));S.q.forEach(r=>S.rows.push(r))}
+const b=await(await fetch(S.url+'?action=events&key='+encodeURIComponent(S.key))).json();if(b.ok)S.ev=b.events;save();render()}catch(e){}}
+const cnt=(id,d=today())=>S.rows.filter(r=>r.id==id&&r.date==d).length;
+function week(){const o=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);o.push(d)}return o}
+function strip(){return'<div class="strip">'+week().map((d,i)=>{const k=iso(d);return`<div class="d ${i==6?'on':''} ${S.rows.some(r=>r.date==k)?'has':''}">${d.toLocaleDateString('en',{weekday:'short'})}<b>${d.getDate()}</b></div>`}).join('')+'</div>'}
+function render(){
+$('#nav').innerHTML=[['home','🏠','Today'],['folders','🗂️','Logs'],['cal','📅','Calendar'],['stats','📊','Stats']].map(t=>`<button class="${tab==t[0]?'on':''}" onclick="tab='${t[0]}';render()"><span>${t[1]}</span>${t[2]}</button>`).join('');
+const A=$('#app');
+if(tab=='home'){const h=new Date().getHours();
+A.innerHTML=`<h1>${h<12?'Good morning':h<18?'Good afternoon':'Good evening'} 🌞</h1>${strip()}${h>=19?'<button class="big" onclick="openPlan()">🌙 Plan tomorrow</button>':''}${priCard()}${nowCard()}${periodSoon()}${prayCard()}
+<h2>Quick log</h2><div class="grid">
+<button class="tile" style="background:var(--sky)" onclick="add('water','main',1)"><span class="e">${ico('water','💧')}</span>+1 water<small>${cnt('water')} today</small></button>
+<button class="tile" style="background:var(--sage)" onclick="add('walk','main',1)"><span class="e">${ico('walk','👟')}</span>5-min walk<small>${cnt('walk')} today</small></button>
+<button class="tile" style="background:var(--lav)" onclick="openMood()"><span class="e">${ico('mood','🫧')}</span>Mood<small>tap to pick</small></button></div>
+<h2>What did you do?</h2><button class="big" onclick="openLog('day')">+ Log my day</button>
+<div class="sync">${S.url?(S.q.length?S.q.length+' waiting to sync':'Synced ✓'):'Not connected to Google yet'} · <a href="#" onclick="openSet();return false" style="color:inherit">Settings</a></div>`}
+if(tab=='folders'){A.innerHTML='<h1>Logs</h1><div class="grid">'+F.map(f=>`<button class="tile" style="background:var(${f.c})" onclick="openLog('${f.id}')"><span class="e">${ico(f.id,f.e)}</span>${f.n}<small>${(S.elogs[f.id]||[]).length||''}${(S.elogs[f.id]||[]).length?' e-logs':''}</small></button>`).join('')+'</div>'}
+if(tab=='cal'){const ev=S.ev.filter(e=>e.start>Date.now()-36e5);
+A.innerHTML=`<h1>Calendar</h1>${routineCard()}<button class="big" onclick="openEv()">+ New event with reminder</button><h2>Coming up</h2>`+(ev.length?ev.map(e=>`<div class="card ev"><b>${new Date(e.start).toLocaleDateString('en',{weekday:'short',day:'numeric'})}<br>${new Date(e.start).toLocaleTimeString('en',{hour:'numeric',minute:'2-digit'})}</b>${e.title}</div>`).join(''):'<div class="card">Nothing planned. Add one above, or connect Google in Settings.</div>')}
+if(tab=='stats'){const days=week(),ks=days.map(iso);
+let streak=0;for(let i=0;;i++){const d=new Date();d.setDate(d.getDate()-i);if(S.rows.some(r=>r.date==iso(d)))streak++;else if(i>0)break;else if(i==0)continue;else break}
+A.innerHTML=`<h1>Stats</h1>${goalCard()}${gtCard()}${startCard()}${periodCard()}<div class="card"><b>🔥 ${streak}-day streak</b><br><small style="color:var(--mute)">Missing a day never resets your history. Just log again.</small></div><div class="cols">`+F.map(f=>{const v=ks.map(k=>S.rows.filter(r=>r.id==f.id&&r.date==k).reduce((s,r)=>s+(f.k=='num'||f.k=='sleep'||f.k=='hr'?(+r.v||0):1),0));const m=Math.max(...v,1);
+return`<div class="card"><b>${f.e} ${f.n}</b><div class="bar" style="margin-top:10px">${v.map(x=>`<i style="height:${x/m*100}%;background:var(${f.c});filter:saturate(2)"></i>`).join('')}</div><div class="lbl">${days.map(d=>`<span>${d.toLocaleDateString('en',{weekday:'narrow'})}</span>`).join('')}</div></div>`}).join('')+'</div>'}}
+function sheet(h){$('#sbody').innerHTML=h;$('#sheet').classList.add('show')}
+$('#sheet').onclick=e=>{if(e.target.id=='sheet')$('#sheet').classList.remove('show')};
+const close=()=>$('#sheet').classList.remove('show');
+function openMood(){sheet('<h2>How do you feel?</h2><div class="chips">'+MOODS.map(m=>`<button class="chip" onclick="add('day','mood','${m.split(' ')[1]}');close()">${m}</button>`).join('')+'</div>')}
+let part='Morning',won=false;
+function openLog(id){const f=F.find(x=>x.id==id);sel=id;
+const ls=logs(id);
+let body=`<h2>${f.e} ${f.n}</h2><label>E-log</label><div class="row"><select id="el">${ls.map(l=>`<option>${l}</option>`).join('')}</select><button class="chip" onclick="newLog()">+ new</button></div>`;
+if(f.k=='day'){const h=new Date().getHours();part=h<12?'Morning':h<17?'Afternoon':h<21?'Evening':'Night';
+body+=`<label>When</label><div class="chips">${['Morning','Afternoon','Evening','Night'].map(p=>`<button class="chip ${p==part?'on':''}" onclick="part='${p}';this.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c==this))">${p}</button>`).join('')}</div>
+<label>What did you do?</label><textarea id="vv" rows="3"></textarea><label>Goal for this time</label><div class="chips"><button class="chip" onclick="won=true;this.classList.add('on')">✅ I hit it</button></div>`;won=false}
+else if(f.k=='sleep')body+=`<div class="row"><div><label>Bedtime</label><input id="sb" type="time" value="21:00"></div><div><label>Woke up</label><input id="sw" type="time" value="04:00"></div></div>`;
+else if(f.k=='hr')body+=`<label>Hours worked</label><input id="vv" type="number" step="any" inputmode="decimal"><label>Revenue today (PKR, optional)</label><input id="rv" type="number" inputmode="numeric">`;
+else if(f.k=='tap')body+=`<label>Count</label><input id="vv" type="number" value="1" inputmode="numeric">`;
+else if(f.k=='num')body+=`<label>${f.u}</label><input id="vv" type="number" step="any" inputmode="decimal" autofocus>`;
+else body+=`<label>Pick one</label><div class="chips" id="pk">${f.o.map(o=>`<button class="chip" onclick="document.querySelectorAll('#pk .chip').forEach(c=>c.classList.remove('on'));this.classList.add('on')">${o}</button>`).join('')}</div>`;
+if(f.k!='day'&&f.k!='sleep'&&f.k!='hr')body+='<label>Note (optional)</label><input id="nt">';
+body+='<button class="big" style="margin-top:18px" onclick="saveLog()">Save</button><button class="ghost" onclick="close()">Cancel</button>';
+sheet(body)}
+function newLog(){const n=prompt('Name this e-log (e.g. Account 1, Startup A)');if(!n)return;(S.elogs[sel]=S.elogs[sel]||[]).push(n);save();openLog(sel);$('#el').value=n}
+function saveLog(){const f=F.find(x=>x.id==sel);let v,n=($('#nt')||{}).value||'';
+if(f.k=='day'){v=$('#vv').value.trim();if(!v)return;n=part+(won?' ✅ goal hit':'')}
+else if(f.k=='sleep'){const b=$('#sb').value,w=$('#sw').value;if(!b||!w)return;v=Math.round((mins(w)-mins(b)+1440)%1440/6)/10;n=b+' to '+w}
+else if(f.k=='hr'){v=$('#vv').value;if(v==='')return;n='rev:'+($('#rv').value||0)}
+else if(f.k=='pick'){const c=document.querySelector('#pk .chip.on');if(!c)return;v=c.textContent}
+else{v=$('#vv').value;if(v==='')return}
+add(sel,$('#el').value,v,n);close();if(f.k=='day'&&new Date().getHours()>=19)setTimeout(()=>openPlan(),350)}
+function openEv(){const d=new Date(Date.now()+36e5);
+sheet(`<h2>📅 New event</h2><label>What</label><input id="et"><div class="row"><div><label>Date</label><input id="ed" type="date" value="${today()}"></div><div><label>Time</label><input id="etm" type="time" value="${String(d.getHours()).padStart(2,'0')}:00"></div></div>
+<label>Remind me</label><select id="er"><option value="0">At start</option><option value="10" selected>10 min before</option><option value="30">30 min before</option><option value="60">1 hour before</option></select>
+<button class="big" style="margin-top:18px" onclick="saveEv()">Save to calendar</button><button class="ghost" onclick="close()">Cancel</button>`)}
+function saveEv(){const t=$('#et').value.trim();if(!t)return;const p={action:'event',title:t,date:$('#ed').value,time:$('#etm').value,remind:+$('#er').value};
+S.ev.push({title:t,start:+new Date(p.date+'T'+p.time)});S.ev.sort((a,b)=>a.start-b.start);S.q.push(p);save();flush();close();toast('Saved to calendar 📅');render()}
+function openSet(){sheet(`<h2>Settings</h2><label>Apps Script web app URL</label><input id="su" value="${S.url||''}"><label>Secret key</label><input id="sk" value="${S.key||''}">
+<button class="big" style="margin-top:18px" onclick="S.url=$('#su').value.trim();S.key=$('#sk').value.trim();save();close();pull();toast('Connected')">Save</button><button class="ghost" onclick="close()">Cancel</button>`)}
+const GOALS=['Passive income','Active income','4.0 GPA',"Dr. Tan's project","Dr. Ean's project",'MIT prof. project','Research paper','Learn Mandarin','Connector IG 5M','LinkedIn 50K'];
+const PRAY=['Fajr','Zohr','Asr','Maghrib','Isha'];
+const WK=[['04:00','Wake up ☀️'],['04:15','Deep work: startup, study, passive income, outreach'],['07:45','Get ready: 5-min walk, shower, dress'],['08:00','Breakfast + lunch prep, then University'],['17:00','Tuition (active income) + house chores'],['20:30','Dinner'],['21:00','Sleep 🌙']];
+const SAT=[['04:00','Wake up ☀️'],['04:15','Deep work: startup, study, passive income, tuition, outreach'],['09:00','Breakfast'],['09:20','Outdoor walk 🌳'],['10:00','Bath & body care'],['11:00','Post-bath skincare'],['11:30','Deep work again'],['14:00','Lunch'],['14:30','Free time 🌼'],['17:00','Tuition classes'],['18:00','Next week prep'],['19:00','House chores'],['20:30','Dinner'],['21:00','Sleep 🌙']];
+const SUN=[['00:00','Rest day 🌼 Nothing scheduled']];
+const mins=t=>{const[a,b]=t.split(':');return a*60+ +b};
+const todayRoutine=()=>{const d=new Date().getDay();return d==0?SUN:d==6?SAT:WK};
+function nowIdx(){const r=todayRoutine(),n=new Date(),m=n.getHours()*60+n.getMinutes();let i=-1;r.forEach((x,j)=>{if(mins(x[0])<=m)i=j});return i}
+function nowCard(){const r=todayRoutine(),i=nowIdx(),c=r[i<0?r.length-1:i],n=r[i+1];return`<div class="card" style="background:var(--lav)"><small>Right now</small><div style="font-size:19px;font-weight:700">${c[1]}</div>${n?`<small style="color:#6b5d57">Next at ${n[0]}: ${n[1]}</small>`:''}</div>`}
+function routineCard(){const i=nowIdx();return'<div class="card">'+todayRoutine().map((x,j)=>`<div class="ev" style="padding:5px 0;${j==i?'font-weight:700':'color:#6b5d57'}"><b>${x[0]}</b>${x[1]}</div>`).join('')+'</div>'}
+function rawAdd(id,fname,l,v,date){S.rows.push({ts:Date.now(),date:date||today(),f:fname,l,v,n:'',id});S.q.push({action:'log',ts:Date.now(),date:date||today(),f:fname,l,v,n:''})}
+const plans=d=>[...new Set(S.rows.filter(r=>r.id=='plan'&&r.date==d).map(r=>r.v))];
+function priCard(){const p=plans(today()),dn=S.rows.filter(r=>r.id=='pdone'&&r.date==today()).map(r=>r.v);
+return'<div class="card" style="background:#fff0bf"><b>⭐ Today\'s priorities</b>'+(p.length?p.map((t,i)=>{const ok=dn.includes(t);return`<button class="chip ${ok?'on':''}" style="display:block;width:100%;text-align:left;margin-top:8px" onclick="donePri(${i})">${ok?'✅':'⬜'} ${t}</button>`}).join(''):'<div style="margin-top:6px;color:#6b5d57">Nothing picked yet.</div><button class="chip" style="margin-top:8px" onclick="openPlan(today())">Pick today\'s priorities</button>')+'</div>'}
+function donePri(i){const t=plans(today())[i];if(S.rows.some(r=>r.id=='pdone'&&r.date==today()&&r.v==t))return;rawAdd('pdone','Plan done','main',t);save();flush();toast('Priority done 🌟');render()}
+function prayCard(){const d=S.rows.filter(r=>r.id=='prayer'&&r.date==today()).map(r=>r.v),wk=S.rows.some(r=>r.id=='para'&&r.ts>Date.now()-6048e5);
+return'<h2>🕌 Prayers</h2><div class="chips">'+PRAY.map(p=>`<button class="chip ${d.includes(p)?'on':''}" onclick="pray('${p}')">${p}</button>`).join('')+`</div><button class="chip ${wk?'on':''}" style="margin-top:10px" onclick="para()">📖 ${wk?'Para done this week':'Weekly para recitation'}</button>`}
+function pray(p){if(S.rows.some(r=>r.id=='prayer'&&r.date==today()&&r.v==p))return;rawAdd('prayer','Prayers','main',p);save();flush();toast('Alhamdulillah 🤍');render()}
+function para(){if(S.rows.some(r=>r.id=='para'&&r.ts>Date.now()-6048e5))return;rawAdd('para','Para recitation','main',1);save();flush();toast('Para done 📖');render()}
+const cntSel=()=>document.querySelectorAll('#pg .chip.on').length+[...document.querySelectorAll('.cu')].filter(i=>i.value.trim()).length;
+function openPlan(d){if(!d){const t=new Date();t.setDate(t.getDate()+1);d=iso(t)}
+sheet(`<h2>${d!=today()?'🌙 Plan tomorrow':'⭐ Plan today'}</h2><div style="color:var(--mute);font-size:14px">Pick up to 5 priorities.</div><div class="chips" id="pg" style="margin-top:12px">${GOALS.map(g=>`<button class="chip" onclick="pickG(this)">${g}</button>`).join('')}</div><label>Add up to 2 of your own</label><input class="cu" placeholder="Own priority 1" oninput="lim(this)"><input class="cu" style="margin-top:8px" placeholder="Own priority 2" oninput="lim(this)"><button class="big" style="margin-top:18px" onclick="savePlan('${d}')">Lock these in</button><button class="ghost" onclick="close()">Skip</button>`)}
+function pickG(b){if(!b.classList.contains('on')&&cntSel()>=5)return toast('Max 5 priorities');b.classList.toggle('on')}
+function lim(i){if(cntSel()>5){i.value='';toast('Max 5 priorities')}}
+function savePlan(d){const v=[...document.querySelectorAll('#pg .chip.on')].map(b=>b.textContent).concat([...document.querySelectorAll('.cu')].map(i=>i.value.trim()).filter(Boolean)).slice(0,5);if(!v.length)return;S.rows=S.rows.filter(r=>!(r.id=='plan'&&r.date==d));v.forEach(t=>rawAdd('plan','Plan','main',t,d));save();flush();close();toast('Locked in 🌟');render()}
+function goalCard(){const sum=(id,p)=>S.rows.filter(r=>r.id==id&&(!p||String(r.date).startsWith(p))).reduce((s,r)=>s+(+r.v||0),0);
+const b=(t,v,m)=>`<div style="margin-top:10px"><small>${t}: PKR ${v.toLocaleString()} / ${m.toLocaleString()}</small><div style="background:#fff0bf;border-radius:8px;height:12px"><div style="width:${Math.min(100,v/m*100)}%;height:100%;background:var(--sun);border-radius:8px"></div></div></div>`;
+return'<div class="card"><b>🎯 2027 goals</b>'+b('Passive savings',sum('passive'),1e7)+b('Active income this month',sum('active',today().slice(0,7)),2e5)+'</div>'}
+const GT=[{n:'GPA',u:'/ 4.0',t:4},{n:"Dr. Tan's project",u:'%',t:100},{n:"Dr. Ean's project",u:'%',t:100},{n:'MIT project',u:'%',t:100},{n:'Research paper',u:'%',t:100},{n:'Mandarin',u:'lessons',t:100},{n:'Connector IG',u:'followers',t:5e6},{n:'LinkedIn',u:'followers',t:5e4}];
+const gtT=g=>(S.tg&&S.tg[g.n])||g.t;
+const gtC=g=>{const r=S.rows.filter(r=>r.id=='goal'&&r.l==g.n).sort((a,b)=>a.ts-b.ts).pop();return r?+r.v:0};
+function gtCard(){return'<div class="card"><b>🏆 Yearly goals</b><small style="display:block;color:var(--mute)">Tap one to update it</small>'+GT.map((g,i)=>{const c=gtC(g),t=gtT(g);return`<div style="margin-top:12px" onclick="openGoal(${i})"><small>${g.n}: ${c.toLocaleString()} / ${t.toLocaleString()} ${g.u}</small><div style="background:#fff0bf;border-radius:8px;height:12px"><div style="width:${Math.min(100,c/t*100)}%;height:100%;background:var(--sun);border-radius:8px"></div></div></div>`}).join('')+'</div>'}
+function openGoal(i){const g=GT[i];sheet(`<h2>${g.n}</h2><label>Where are you now? (${g.u})</label><input id="gc" type="number" step="any" inputmode="decimal" value="${gtC(g)}"><label>Target</label><input id="gt" type="number" step="any" value="${gtT(g)}"><button class="big" style="margin-top:18px" onclick="saveGoal(${i})">Save</button><button class="ghost" onclick="close()">Cancel</button>`)}
+function saveGoal(i){const g=GT[i],v=$('#gc').value;if(v==='')return;S.tg=S.tg||{};S.tg[g.n]=+$('#gt').value||g.t;rawAdd('goal','Goals',g.n,v);save();flush();close();toast('Goal updated 🌟');render()}
+function startCard(){const m=today().slice(0,7),ls=S.elogs.startup||[];if(!ls.length)return'<div class="card"><b>🚀 Startups</b><br><small style="color:var(--mute)">Add each startup as an e-log under Logs > Startups.</small></div>';
+return'<div class="card"><b>🚀 Startups this month</b>'+ls.map(l=>{const rs=S.rows.filter(r=>r.id=='startup'&&r.l==l&&String(r.date).startsWith(m));const h=rs.reduce((s,r)=>s+(+r.v||0),0),rv=rs.reduce((s,r)=>s+(+String(r.n).replace('rev:','')||0),0);return`<div style="margin-top:8px">${l}: <b>${h}h</b> and PKR ${rv.toLocaleString()}</div>`}).join('')+'</div>'}
+function periodInfo(){const ds=[...new Set(S.rows.filter(r=>r.id=='period'&&r.v!='none').map(r=>r.date))].sort();if(!ds.length)return null;
+const D=x=>Math.round(new Date(x+'T00:00:00')/864e5),st=[];ds.forEach((d,i)=>{if(i==0||D(d)-D(ds[i-1])>7)st.push(d)});
+const gp=st.slice(1).map((d,i)=>D(d)-D(st[i])).slice(-6),avg=gp.length?Math.round(gp.reduce((a,b)=>a+b)/gp.length):28,nx=D(st[st.length-1])+avg;
+return{date:new Date(nx*864e5).toLocaleDateString('en',{month:'short',day:'numeric'}),days:nx-D(today()),avg,est:!gp.length}}
+function periodCard(){const p=periodInfo();return'<div class="card" style="background:var(--rose)"><b>🌸 Cycle</b><br>'+(p?`Next period around <b>${p.date}</b> (${p.days>=0?'in '+p.days+' days':-p.days+' days late'}). Average cycle: ${p.avg} days${p.est?' (a guess until you log 2 cycles)':''}.`:'Log your first period day to see predictions.')+'</div>'}
+function periodSoon(){const p=periodInfo();return p&&p.days<=5&&p.days>=-5?`<div class="card" style="background:var(--rose)">🌸 Period expected around ${p.date}</div>`:''}
+const ico=(id,e)=>`<img class="ic" src="icons/${id}.png" alt="" onerror="this.replaceWith(document.createTextNode('${e}'))">`;
+const q=new URLSearchParams(location.search).get('q');
+render();flush();pull();
+if(q&&F.find(f=>f.id==q)){if(F.find(f=>f.id==q).k=='tap')add(q,'main',1);else openLog(q)}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+addEventListener('online',flush);
+</script></body></html>
